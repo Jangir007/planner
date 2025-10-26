@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тропический Журнал: Планировщик Джунглей</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифта (Jaldi для заголовков и Inter для текста) -->
+    <link href="https://fonts.googleapis.com/css2?family=Jaldi:wght@400;700&family=Inter:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==================== АНИМАЦИИ И СТИЛЬ ДЖУНГЛЕЙ ==================== */
+        :root {
+            --jungle-bg-dark: #1e392a; /* Темно-зеленый (Глушь) */
+            --jungle-green: #385e45;  /* Средне-зеленый (Листва) */
+            --jungle-accent: #d2b48c; /* Светло-коричневый (Свиток) */
+            --jungle-text: #f0fff0;   /* Светлый текст */
+        }
+
+        body {
+            margin-left: 90px;
+        }
+
+        .bg-green-800 {
+            font-size: 90px;
+        }
+
+        body {
+            background-color: var(--jungle-bg-dark);
+            font-family: 'Inter', sans-serif;
+            color: var(--jungle-text);
+            overflow-x: hidden; /* Предотвращаем горизонтальный скролл от анимации */
+        }
+
+        /* Анимация джунглей на фоне (имитация тумана или тени) */
+        .jungle-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: -10;
+        }
+
+        .jungle-background::before,
+        .jungle-background::after {
+            content: '';
+            position: absolute;
+            background: rgba(43, 80, 52, 0.2); /* Полупрозрачный темно-зеленый */
+            border-radius: 50%;
+            filter: blur(80px); /* Эффект тумана */
+            animation: moveMist 30s infinite alternate ease-in-out;
+        }
+
+        .jungle-background::before {
+            width: 80vw;
+            height: 80vh;
+            top: -10vh;
+            left: -10vw;
+            animation-delay: 0s;
+        }
+
+        .jungle-background::after {
+            width: 90vw;
+            height: 90vh;
+            bottom: -15vh;
+            right: -15vw;
+            animation-delay: 15s;
+        }
+
+        @keyframes moveMist {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.4; }
+            100% { transform: translate(10vw, 5vh) scale(1.1); opacity: 0.6; }
+        }
+        
+        /* Стиль для заголовков */
+        .jungle-title {
+            font-family: 'Jaldi', sans-serif;
+            letter-spacing: 0.15em;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Стиль для карточек-планировщиков (имитация древнего свитка/камня) */
+        .planner-card {
+            background-color: var(--jungle-green);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.7), inset 0 0 15px rgba(255, 255, 255, 0.15);
+            border: 4px solid var(--jungle-accent);
+            transform: translateY(0); /* Для анимации появления */
+            opacity: 1; /* Для анимации появления */
+            transition: transform 0.8s ease-out, opacity 0.8s ease-out;
+        }
+
+        .planner-card-hidden {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        /* Стиль для кнопки добавления (имитация тропического камня) */
+        .jungle-button {
+            background-color: #558b2f; /* Ярко-зеленый, лист */
+            color: var(--jungle-text);
+            transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.4);
+            font-family: 'Jaldi', sans-serif;
+        }
+
+        .jungle-button:hover {
+            background-color: #689f38;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Стиль для пунктов списка (с анимацией появления) */
+        .task-item {
+            cursor: pointer;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.3);
+            transition: background-color 0.3s, opacity 0.4s ease-in, transform 0.4s ease-in;
+            opacity: 1;
+            transform: translateX(0);
+            height: 200px;
+        }
+
+        .task-item:hover {
+            background-color: rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Класс для плавно появляющегося элемента */
+        .task-enter {
+            opacity: 0;
+            transform: translateX(-10px);
+        }
+
+        /* Стиль для выполненной задачи */
+        .completed-task .task-text {
+            text-decoration: line-through;
+            color: #a3a3a3; /* Серый, как старый камень */
+            font-style: italic;
+        }
+
+        /* Иконка удаления */
+        .delete-icon {
+            color: #ff8a65; /* Тропический оранжевый/красный */
+            transition: color 0.2s;
+        }
+
+        .delete-icon:hover {
+            color: #ffb74d; /* Более яркий */
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+
+    <!-- Динамический фон джунглей -->
+    <div class="jungle-background"></div>
+
+    <div class="max-w-7xl mx-auto relative z-10">
+        <!-- Заголовок сайта -->
+        <header class="text-center mb-8 sm:mb-12">
+            <h1 class="jungle-title text-6xl sm:text-8xl font-bold text-yellow-100 mb-4 animate-pulse">
+                ТРОПИЧЕСКИЙ ЖУРНАЛ
+            </h1>
+            <p class="text-xl sm:text-2xl text-green-300">
+                Планирование как экспедиция в джунгли
+            </p>
+        </header>
+
+        <!-- Основные блоки планировщика -->
+        <main class="grid grid-cols-1 gap-8">
+
+            <!-- Блок 1: Недельный Маршрут (Daily) -->
+            <section class="planner-card p-6 rounded-3xl planner-card-hidden" id="weekly-planner-card">
+                <h2 class="jungle-title text-4xl font-bold mb-6 text-yellow-200 text-center">
+                    🌴 Недельный Маршрут
+                </h2>
+                
+                <!-- Контейнер для всех дней недели -->
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+                    <!-- Шаблоны для дней недели. Списки будут заполнены JS. -->
+                </div>
+
+                <!-- Контейнер с днями недели, который будет заполнен JS -->
+                <div id="weekly-days-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4 mt-4">
+                    <!-- Заполняется JavaScript -->
+                </div>
+            </section>
+
+            <!-- Блок 2: Годичная Экспедиция (Year) -->
+            <section class="planner-card p-6 rounded-3xl planner-card-hidden" id="yearly-planner-card">
+                <h2 class="jungle-title text-4xl font-bold mb-4 text-yellow-200 text-center">
+                    🗺️ Годичная Экспедиция
+                </h2>
+                <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3 mb-4">
+                    <input type="text" id="yearly-input" placeholder="Долгосрочная цель в джунглях..."
+                           class="flex-grow p-3 rounded-xl bg-green-900 border border-green-700 text-white placeholder-green-400 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400">
+                    <button id="add-yearly" class="jungle-button px-6 py-3 rounded-xl whitespace-nowrap">
+                        ДОБАВИТЬ
+                    </button>
+                </div>
+                <ul id="yearly-list" class="space-y-2">
+                    <!-- Задачи будут добавлены сюда с помощью JS -->
+                </ul>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Использование IIFE для изоляции кода и предотвращения конфликтов
+        (function() {
+            // ==================== 1. ИНИЦИАЛИЗАЦИЯ ====================
+            
+            // Глобальный объект для хранения всех задач
+            let tasks = {
+                // Недельные задачи теперь структурированы по дням
+                weekly: {
+                    monday: [],
+                    tuesday: [],
+                    wednesday: [],
+                    thursday: [],
+                    friday: [],
+                    saturday: [],
+                    sunday: []
+                },
+                yearly: []
+            };
+
+            // Сопоставление дней недели и их названий на русском
+            const DAYS_MAP = {
+                monday: 'Понедельник',
+                tuesday: 'Вторник',
+                wednesday: 'Среда',
+                thursday: 'Четверг',
+                friday: 'Пятница',
+                saturday: 'Суббота',
+                sunday: 'Воскресенье'
+            };
+            const DAYS_ORDER = Object.keys(DAYS_MAP);
+            
+            // Получение элементов DOM
+            const weeklyContainer = document.getElementById('weekly-days-container');
+            const yearlyList = document.getElementById('yearly-list');
+            const yearlyInput = document.getElementById('yearly-input');
+            const addYearlyBtn = document.getElementById('add-yearly');
+
+            const weeklyCard = document.getElementById('weekly-planner-card');
+            const yearlyCard = document.getElementById('yearly-planner-card');
+
+
+            // ==================== 2. ХРАНЕНИЕ ДАННЫХ ====================
+            
+            /**
+             * Загружает задачи из localStorage
+             */
+            function loadTasks() {
+                try {
+                    const storedTasks = localStorage.getItem('junglePlannerTasksV2'); // Используем V2 для новой структуры
+                    if (storedTasks) {
+                        const loaded = JSON.parse(storedTasks);
+                        // Заменяем только те ключи, которые существуют в новой структуре
+                        if (loaded.yearly) tasks.yearly = loaded.yearly;
+                        if (loaded.weekly) {
+                            // Копируем загруженные данные, сохраняя структуру по дням
+                            DAYS_ORDER.forEach(day => {
+                                if (loaded.weekly[day]) {
+                                    tasks.weekly[day] = loaded.weekly[day];
+                                }
+                            });
+                        }
+                    }
+                } catch (e) {
+                    console.error("Ошибка при загрузке данных из localStorage:", e);
+                }
+                
+                // Перерисовываем списки после загрузки
+                renderAllTasks();
+            }
+
+            /**
+             * Сохраняет текущее состояние задач в localStorage
+             */
+            function saveTasks() {
+                try {
+                    localStorage.setItem('junglePlannerTasksV2', JSON.stringify(tasks));
+                } catch (e) {
+                    console.error("Ошибка при сохранении данных в localStorage:", e);
+                }
+            }
+
+
+            // ==================== 3. ОТОБРАЖЕНИЕ (РЕНДЕРИНГ) ====================
+            
+            /**
+             * Создает HTML-элемент для одной задачи
+             * @param {object} task - Объект задачи ({ id, text, completed })
+             * @param {string} type - Тип планировщика ('weekly' или 'yearly')
+             * @param {string} [day] - День недели (для weekly)
+             * @returns {HTMLElement} - Элемент списка (<li>)
+             */
+            function createTaskElement(task, type, day = null) {
+                // Создаем элемент списка
+                const listItem = document.createElement('li');
+                listItem.className = `task-item task-enter flex items-center justify-between p-2 rounded-lg ${task.completed ? 'completed-task' : ''}`;
+                listItem.dataset.taskId = task.id;
+
+                // Добавляем небольшой задержку для анимации каждого элемента
+                // NOTE: Мы не можем использовать transition/animation delay в JS, но можем применить класс 
+                // и позволить CSS сделать анимацию.
+                setTimeout(() => {
+                    listItem.classList.remove('task-enter');
+                }, 50);
+
+
+                // Создаем текст задачи (клик по нему переключает статус)
+                const taskText = document.createElement('span');
+                taskText.textContent = task.text;
+                taskText.className = 'task-text flex-grow mr-4 text-sm font-medium';
+                taskText.onclick = () => toggleTaskCompletion(task.id, type, day);
+                
+                // Добавляем иконку выполнения
+                const completionIcon = document.createElement('span');
+                completionIcon.className = `text-lg mr-2 ${task.completed ? 'text-green-300' : 'text-yellow-400'}`;
+                completionIcon.textContent = task.completed ? '✅' : '⏳';
+                
+                // Создаем кнопку удаления
+                const deleteBtn = document.createElement('button');
+                deleteBtn.innerHTML = '&#10006;'; // Крестик
+                deleteBtn.className = 'delete-icon text-lg font-bold leading-none p-1 rounded-full';
+                deleteBtn.title = 'Удалить задачу';
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    deleteTask(task.id, type, day);
+                };
+
+                // Собираем элемент
+                listItem.append(completionIcon, taskText, deleteBtn);
+                return listItem;
+            }
+            
+            /**
+             * Создает всю HTML-структуру для одного дня недели
+             * @param {string} day - Ключ дня ('monday', 'tuesday', ...)
+             * @returns {HTMLElement} - Элемент контейнера дня (<div>)
+             */
+            function createDayContainer(day) {
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'bg-green-800 p-3 rounded-xl shadow-lg';
+
+                // Заголовок дня
+                const dayTitle = document.createElement('h4');
+                dayTitle.className = 'font-bold text-center mb-2 text-yellow-300 text-sm jungle-title border-b border-green-700 pb-1';
+                dayTitle.textContent = DAYS_MAP[day];
+                
+                // Поле ввода для нового задания
+                const inputDiv = document.createElement('div');
+                inputDiv.className = 'flex space-x-1 mb-2';
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.id = `input-${day}`;
+                input.placeholder = 'Задача...';
+                input.className = 'flex-grow p-1 rounded-lg bg-green-900 border border-green-700 text-white placeholder-green-500 text-xs';
+                
+                const button = document.createElement('button');
+                button.innerHTML = '+';
+                button.className = 'jungle-button px-2 py-1 rounded-lg text-sm';
+                button.onclick = () => addTask('weekly', day);
+
+                // Добавление задачи по Enter
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        addTask('weekly', day);
+                    }
+                });
+                
+                inputDiv.append(input, button);
+                
+                // Список задач
+                const list = document.createElement('ul');
+                list.id = `list-${day}`;
+                list.className = 'space-y-1';
+
+                dayDiv.append(dayTitle, inputDiv, list);
+                return dayDiv;
+            }
+
+            /**
+             * Отрисовывает задачи для указанного типа/дня
+             */
+            function renderTasks(type, day = null) {
+                let list;
+                let tasksToRender;
+                
+                if (type === 'yearly') {
+                    list = yearlyList;
+                    tasksToRender = tasks.yearly;
+                } else if (type === 'weekly' && day) {
+                    list = document.getElementById(`list-${day}`);
+                    tasksToRender = tasks.weekly[day];
+                } else {
+                    return;
+                }
+                
+                list.innerHTML = ''; // Очищаем текущий список
+                
+                tasksToRender.forEach(task => {
+                    list.appendChild(createTaskElement(task, type, day));
+                });
+                
+                // Сообщение, если список пуст
+                if (tasksToRender.length === 0) {
+                    const emptyMessage = document.createElement('li');
+                    emptyMessage.className = 'p-1 text-center text-green-400 italic text-xs';
+                    emptyMessage.textContent = type === 'weekly' ? 'Пусто. 😌' : '🧭 Экспедиция ждет!';
+                    list.appendChild(emptyMessage);
+                }
+            }
+            
+            /**
+             * Отрисовывает все блоки и задачи при загрузке
+             */
+            function renderAllTasks() {
+                // Создаем контейнеры дней недели
+                weeklyContainer.innerHTML = '';
+                DAYS_ORDER.forEach(day => {
+                    weeklyContainer.appendChild(createDayContainer(day));
+                });
+
+                // Отрисовываем задачи для каждого дня
+                DAYS_ORDER.forEach(day => {
+                    renderTasks('weekly', day);
+                });
+
+                // Отрисовываем годовые задачи
+                renderTasks('yearly');
+            }
+
+
+            // ==================== 4. ЛОГИКА ЗАДАЧ ====================
+
+            /**
+             * Добавляет новую задачу
+             * @param {string} type - Тип ('weekly' или 'yearly')
+             * @param {string} [day] - День недели (только для weekly)
+             */
+            function addTask(type, day = null) {
+                let input;
+                if (type === 'yearly') {
+                    input = yearlyInput;
+                } else if (type === 'weekly' && day) {
+                    input = document.getElementById(`input-${day}`);
+                } else {
+                    return;
+                }
+
+                const text = input.value.trim();
+
+                if (text) {
+                    const newTask = {
+                        id: Date.now(),
+                        text: text,
+                        completed: false
+                    };
+                    
+                    if (type === 'yearly') {
+                        tasks.yearly.push(newTask);
+                    } else if (type === 'weekly' && day) {
+                        tasks.weekly[day].push(newTask);
+                    }
+                    
+                    saveTasks(); 
+                    renderTasks(type, day); 
+                    input.value = '';
+                }
+            }
+
+            /**
+             * Переключает статус выполнения задачи
+             */
+            function toggleTaskCompletion(id, type, day = null) {
+                let list = (type === 'yearly') ? tasks.yearly : tasks.weekly[day];
+                const taskIndex = list.findIndex(t => t.id === id);
+
+                if (taskIndex > -1) {
+                    list[taskIndex].completed = !list[taskIndex].completed;
+                    saveTasks();
+                    renderTasks(type, day); 
+                }
+            }
+            
+            /**
+             * Удаляет задачу
+             */
+            function deleteTask(id, type, day = null) {
+                if (type === 'yearly') {
+                    tasks.yearly = tasks.yearly.filter(t => t.id !== id);
+                } else if (type === 'weekly' && day) {
+                    tasks.weekly[day] = tasks.weekly[day].filter(t => t.id !== id);
+                } else {
+                    return;
+                }
+                
+                saveTasks();
+                renderTasks(type, day);
+            }
+
+            // ==================== 5. ЗАПУСК И АНИМАЦИИ ====================
+
+            // Запускаем загрузку данных и отрисовку интерфейса
+            loadTasks();
+            
+            // Анимация плавного появления карточек при загрузке
+            function animateCards() {
+                setTimeout(() => weeklyCard.classList.remove('planner-card-hidden'), 100);
+                setTimeout(() => yearlyCard.classList.remove('planner-card-hidden'), 300);
+            }
+            
+            animateCards();
+
+            // Привязка обработчиков для годового плана (остается без изменений)
+            addYearlyBtn.addEventListener('click', () => addTask('yearly'));
+            yearlyInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    addTask('yearly');
+                }
+            });
+
+        })();
+    </script>
+</body>
+</html>
